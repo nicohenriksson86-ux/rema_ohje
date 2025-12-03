@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sanoma retargeting – ohje</title>
+  <style>
+    :root{ --ink:#111; --muted:#555; --edge:#e6e6e6; --bg:#fff; --brand:#0b57d0; }
+    *{ box-sizing:border-box; }
+    html,body{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif; }
+    a{ color:var(--brand); }
+    .wrap{ max-width:860px; margin:auto; padding:20px; }
+    .card{ background:#fff; border:1px solid var(--edge); border-radius:12px; padding:18px; }
+    h1{ font-size:1.5rem; margin:.2rem 0 1rem; }
+    h2{ font-size:1.2rem; margin:1.2rem 0 .4rem; }
+    ol{ margin:0; padding-left:1.2rem; }
+    pre{ background:#fafafa; border:1px solid var(--edge); border-radius:10px; padding:16px; overflow:auto; }
+    code{ white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere; }
+    .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .input, textarea{ width:100%; background:#fff; border:1px solid var(--edge); color:var(--ink); border-radius:10px; padding:.65rem .9rem; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    .btn{ appearance:none; border:1px solid var(--edge); background:#f5f7fb; padding:.6rem .9rem; border-radius:10px; cursor:pointer; font-weight:600; }
+    .btn.primary{ background:#0b57d0; color:white; border-color:#0b57d0; }
+    .muted{ color:var(--muted); }
+    @media print{ .builder{ display:none !important; } .card{ border-color:#ddd; } }
+  </style>
+  <script>
+    const qs = (s, el=document) => el.querySelector(s);
+    function encodeB64(str){
+      return btoa(unescape(encodeURIComponent(str))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+    }
+    function decodeB64(str){
+      try{ const pad='='.repeat((4-(str.length%4))%4); const url=(str+pad).replaceAll('-','+').replaceAll('_','/'); return decodeURIComponent(escape(atob(url))); }catch(e){ return ''; }
+    }
+    function setSnippet(text){
+      const val = text || '/* (ei asetettu) liitä asiakkaan tagi tähän */';
+      document.querySelectorAll('[data-snippet]').forEach(b => b.textContent = val);
+      const input = qs('#snippetInput'); if(input) input.value = text || '';
+      const base = location.href.split('?')[0];
+      const link = base + '?mode=client&tag=' + encodeB64(text || '');
+      const share = qs('#shareLink'); if(share) share.value = link;
+    }
+    function openPdf(){ const el = qs('#shareLink'); const link = el && el.value ? el.value : ''; if(!link){ alert('Luo asiakasohje ensin.'); return; } window.open(link + '&print=1', '_blank'); }
+    function boot(){
+      const url = new URL(location.href);
+      const mode = url.searchParams.get('mode');
+      if(mode === 'client'){
+        // Asiakasnäkymä
+        document.body.classList.remove('builder');
+        const t = url.searchParams.get('tag');
+        const snippet = t ? decodeB64(t) : '';
+        setSnippet(snippet);
+        if(url.searchParams.get('print') === '1'){
+          setTimeout(() => window.print(), 200);
+        }
+        return;
+      }
+      // Rakentaja
+      document.body.classList.add('builder');
+      qs('#applyBtn')?.addEventListener('click', ()=> setSnippet(qs('#snippetInput').value.trim()));
+      qs('#pdfBtn')?.addEventListener('click', openPdf);
+      const p = url.searchParams.get('tag'); if(p) setSnippet(decodeB64(p));
+    }
+    document.addEventListener('DOMContentLoaded', boot);
+  </script>
+</head>
+<body>
+  <!-- BUILDER: vain koodin syöttö + linkkinapit -->
+  <div class="wrap builder">
+    <div class="card">
+      <h1>Asiakasohjeen luonti</h1>
+      <p class="muted">Liitä asiakkaan tagi ja paina <strong>Luo asiakasohje</strong>. Saat linkin, jonka voit lähettää asiakkaalle.</p>
+      <textarea id="snippetInput" rows="8" class="input" placeholder="Liitä tagi tähän…"></textarea>
+      <div class="row" style="margin-top:10px;">
+        <button id="applyBtn" class="btn primary">Luo asiakasohje</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <input id="shareLink" class="input" readonly placeholder="Asiakkaalle jaettava linkki näkyy tässä" />
+        <button id="pdfBtn" class="btn primary">Luo PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIENT VIEW: pelkistetty ohje -->
+  <div class="wrap">
+    <div class="card">
+      <h1>Sanoma retargeting kampanjan pikselin asennusohje</h1>
+      <p>Liitä alla oleva tagi sivustonne <code>&lt;body&gt;</code> tagin jälkeen:</p>
+      <pre><code data-snippet></code></pre>
+
+      <h2>Asennus Tag Managerin kautta</h2>
+      <ol>
+        <li>Avaa Tag Manager osoitteessa <a href="https://tagmanager.google.com" target="_blank" rel="noopener">tagmanager.google.com</a></li>
+        <li>Klikkaa säiliösi nimeä</li>
+        <li>Valitse vasemmalta <strong>Tagit</strong> ja oikealta ylhäältä <strong>Uusi</strong></li>
+        <li>Nimeä tagi “Sanoma Reta”</li>
+        <li>Paina Tagin määritys ja valitse <strong>Oma HTML</strong></li>
+      <img alt="Mallikuva – kohta 5" src="./step5.png" style="display:block;width:100%;max-width:720px;height:auto;border:1px solid #e6e6e6;border-radius:10px;margin:.6rem auto;" />
+        <li>Kirjoita kenttään yllä löytyvä koodi</li>
+        <li>Valitse <strong>Triggeriksi</strong> <strong>All Pages</strong></li>
+      <img alt="Mallikuva – kohta 7" src="./step7.png" style="display:block;width:100%;max-width:720px;height:auto;border:1px solid #e6e6e6;border-radius:10px;margin:.6rem auto;" />
+        <li>Paina oikealta ylhäältä sinistä <strong>Tallenna</strong></li>
+        <li>Paina sinistä <strong>Lähetä</strong></li>
+        <li>Anna version nimi, esimerkiksi Sanoman retatagi lisätty ja paina oikealta ylhäältä sinistä <strong>Julkaise</strong> -painiketta</li>
+      </ol>
+
+      <h2>Ei Tag Manageria käytössä?</h2>
+      <p>Voit tilata sen helposti asennusohjeineen <a href="https://forms.gle/VwnCexaa6RgA49Bg9" target="_blank" rel="noopener">tämän lomakkeen kautta</a>. Kun se on käytössä, voimme tehdä tagin asennuksen jopa puolestasi!</p>
+    </div>
+  </div>
+</body>
+</html>
